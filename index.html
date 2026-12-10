@@ -30,7 +30,7 @@ footer{color:var(--mut);font-size:13px;padding:26px 0 40px}
 <header class="hero"><div class="w"><h1>Mateo Vera</h1><p style="font-size:18px;color:#fff">Senior BI Analyst | Data Modeling | Analytics Engineering</p>
 <p>Convierto datos en tableros que ayudan a decidir. Más de 7 años entre SQL, ETL, Data Warehouse y visualización, en fidelización, logística y contact center.</p>
 <p><a href="mailto:mattvera14@gmail.com">mattvera14@gmail.com</a> · <a href="https://linkedin.com/in/mateo-vera-467ab1150">LinkedIn</a> · Asunción, Paraguay</p></div></header>
-<nav><div class="w"><a href="#loy">Fidelización</a><a href="#wf">Workforce</a><a href="#met">Cómo trabajo</a><button id="th">Cambiar tema</button></div></nav>
+<nav><div class="w"><a href="#loy">Fidelización</a><a href="#wf">Workforce</a><a href="#log">Logística</a><a href="#par">Partners</a><a href="#met">Cómo trabajo</a><button id="th">Cambiar tema</button></div></nav>
 <main class="w">
 <section id="loy"><h2>Programa de fidelización</h2><p class="sub">¿En qué comercios se invierte el cashback y qué hace el cliente cuando se le termina el beneficio?</p>
 <span class="tag">Datos ficticios</span><span class="tag">Fidelización</span><span class="tag">Retención</span><span class="tag">SQL</span>
@@ -54,9 +54,41 @@ FROM mensual;</pre></details></section>
 TMO (seg) = DIVIDE ( SUM ( Llamadas[SegundosGestion] ), SUM ( Llamadas[Atendidas] ) )
 
 Adherencia % = DIVIDE ( SUM ( Turnos[HorasReales] ), SUM ( Turnos[HorasProgramadas] ) )</pre></details></section>
+<section id="log"><h2>Operación logística de delivery</h2><p class="sub">¿En qué zonas y horarios faltan repartidores, y cómo afecta eso al tiempo de entrega?</p>
+<span class="tag">Datos ficticios</span><span class="tag">Logística</span><span class="tag">Looker</span><span class="tag">BigQuery</span>
+<div class="fl"><label for="ciu">Ciudad</label><select id="ciu"></select><label for="sl">Período</label><select id="sl"></select></div><div class="k" id="k3"></div><div class="c in" id="i3"></div>
+<div class="g"><div class="c" id="c1"></div><div class="c" id="c2"></div><div class="c" id="c3"></div><div class="c" id="c4"></div><div class="c full" id="c5"></div></div>
+<p class="sub" style="font-size:13px;margin-top:10px"><b>Fail rate:</b> órdenes confirmadas que no se entregaron. <b>UTR:</b> órdenes entregadas por hora trabajada. <b>Completitud:</b> horas trabajadas sobre planificadas. <b>Horas requeridas:</b> órdenes confirmadas divididas por un UTR objetivo de 2,2.</p>
+<details class="c"><summary>Ver cómo se calcula: indicadores por zona en BigQuery</summary><pre>WITH ordenes_zona AS (
+  SELECT zona,
+         COUNTIF(confirmada) AS confirmadas,
+         COUNTIF(estado = 'ENTREGADA') AS entregadas,
+         COUNTIF(confirmada AND estado = 'FALLIDA') AS fallidas
+  FROM ordenes GROUP BY zona
+), turnos_zona AS (
+  SELECT zona, SUM(horas_trabajadas) AS trabajadas, SUM(horas_planificadas) AS planificadas
+  FROM turnos GROUP BY zona
+)
+SELECT zona,
+       SAFE_DIVIDE(fallidas, confirmadas)     AS fail_rate,
+       SAFE_DIVIDE(entregadas, trabajadas)    AS utr,
+       SAFE_DIVIDE(trabajadas, planificadas)  AS completitud
+FROM ordenes_zona JOIN turnos_zona USING (zona);</pre></details></section>
+<section id="par"><h2>Performance de partners</h2><p class="sub">¿Qué restaurantes generan más órdenes perdidas y qué hay que resolver con cada uno?</p>
+<span class="tag">Datos ficticios</span><span class="tag">Operaciones</span><span class="tag">Looker</span><span class="tag">BigQuery</span>
+<div class="fl"><label for="coc">Tipo de cocina</label><select id="coc"></select><label for="sp">Período</label><select id="sp"></select></div><div class="k" id="k4"></div><div class="c in" id="i4"></div>
+<div class="g"><div class="c" id="d1"></div><div class="c" id="d2"></div><div class="c" id="d3"></div><div class="c" id="d4"></div><div class="c full" id="d5"></div></div>
+<p class="sub" style="font-size:13px;margin-top:10px"><b>Vendor late:</b> órdenes que el local entregó tarde al repartidor. <b>Vendor fail rate:</b> órdenes confirmadas que fallaron por el local. <b>Órdenes perdidas:</b> rechazadas más fallidas por el local.</p>
+<details class="c"><summary>Ver cómo se calcula: ranking de partners en BigQuery</summary><pre>SELECT partner,
+       COUNTIF(estado = 'RECHAZADA' OR falla_del_local) AS ordenes_perdidas,
+       SAFE_DIVIDE(COUNTIF(confirmada AND listo_tarde), COUNTIF(confirmada)) AS vendor_late,
+       RANK() OVER (ORDER BY COUNTIF(estado = 'RECHAZADA' OR falla_del_local) DESC) AS posicion
+FROM ordenes_partner
+GROUP BY partner
+ORDER BY posicion;</pre></details></section>
 <section id="met"><h2>Cómo trabajo</h2><p class="sub">El mismo proceso en cada proyecto.</p><div class="st">
 <div class="c"><h3>1. Pregunta de negocio</h3>Qué decisión se va a tomar y quién la toma.</div><div class="c"><h3>2. Modelo de datos</h3>Fuentes, ETL y tablas con definiciones únicas.</div><div class="c"><h3>3. Calidad</h3>Validaciones para que los totales siempre cuadren.</div><div class="c"><h3>4. Tablero y hallazgos</h3>Indicadores claros y una recomendación concreta.</div></div></section>
-</main><footer class="w">Proyecto de demostración. Los datos, comercios y servicios son inventados y no corresponden a ninguna empresa.</footer><div id="tip"></div>
+</main><footer class="w">Proyecto de demostración. Los datos, comercios, restaurantes y servicios son inventados y no corresponden a ninguna empresa.</footer><div id="tip"></div>
 <script>
 const $=q=>document.querySelector(q),f=(n,d=0)=>n.toLocaleString('es-PY',{minimumFractionDigits:d,maximumFractionDigits:d}),pc=(n,d=1)=>f(n*100,d)+'%',sg=n=>(n>0?'+':'')+pc(n),sum=a=>a.reduce((x,y)=>x+y,0);
 let seed=2026;const R=()=>(seed=seed*16807%2147483647)/2147483647;
@@ -104,6 +136,42 @@ let g='';const cw=(W-ml-mr)/24,rh=(ih)/7;for(let w=0;w<7;w++){g+=`<text x="${ml-
 box('#b4','Nivel de servicio por día y franja','Azul: sobre el 80%. Rojo: debajo. Más intenso, más lejos del objetivo.',[],g);
 $('#b5').innerHTML=`<h3>Detalle diario</h3><p class="n">Horas de agente y cumplimiento</p><div class="tw"><table><thead><tr>${['Día','Llamadas','Pronóstico','Desvío','Horas requeridas','Horas programadas','Horas reales','Adherencia','TMO','Nivel de servicio'].map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${[...dd.map((x,i)=>[dl[i],x]),['Total',T]].map(([l,x])=>`<tr ${l=='Total'?'class="t"':''}><td>${l}</td><td>${f(x.re)}</td><td>${f(x.fc)}</td><td>${sg(x.df)}</td><td>${f(x.rq)}</td><td>${f(x.pg)}</td><td>${f(x.rl)}</td><td>${pc(x.ad)}</td><td>${mmss(x.tmo)}</td><td>${x.sl>=.8?'✓':'✕'} ${pc(x.sl)}</td></tr>`).join('')}</tbody></table></div>`}
 $('#rub').onchange=loy;$('#srv').onchange=$('#sem').onchange=wf;loy();wf();
+/* ---------- utilidades nuevas ---------- */
+function hbars(id,t,n,lb,d,fv){const L=150,rh=(H-16)/lb.length,mx=Math.max(...d)||1;box(id,t,n,[],lb.map((l,i)=>{const y=8+rh*i,h=Math.min(rh*.62,24),w=Math.max((W-L-60)*d[i]/mx,4);return`<text x="${L-8}" y="${y+rh/2+4}" text-anchor="end">${l}</text><path d="M${L},${y+(rh-h)/2}h${w-4}q4,0 4,4v${h-8}q0,4 -4,4h${4-w}z" fill="var(--s1)"/><text x="${L+w+6}" y="${y+rh/2+4}">${fv(d[i])}</text><rect x="0" y="${y}" width="${W}" height="${rh}" fill="transparent" data-t="${l}\n${fv(d[i])}"/>`}).join(''))}
+const obj=(v,o,s,fv)=>{const ok=s>0?v>=o:v<=o;return[(ok?'✓ cumple':'✕ no cumple')+' el objetivo de '+fv(o).replace(',0%','%'),ok?'up':'dn']},SEM='<option value="-1">4 semanas</option>'+[0,1,2,3].map(i=>`<option value="${i}">Semana ${i+1}</option>`).join(''),tabla=(h,r)=>`<div class="tw"><table><thead><tr>${h.map(x=>`<th>${x}</th>`).join('')}</tr></thead><tbody>${r.map((x,i)=>`<tr ${x[0]=='Total'?'class="t"':''}>${x.map(y=>`<td>${y}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+/* ---------- logística: zona × día × hora ---------- */
+const ZN=[['Asunción','Asunción Centro',30,1],['Asunción','Asunción Este',36,.9],['Asunción','Asunción Sur',18,1.02],['Luque','Luque Centro',20,.95],['San Lorenzo','San Lorenzo Centro',24,.86],['San Lorenzo','Zona Universitaria',16,1]],HL=[...Array(12)].map((_,i)=>(11+i)+':00'),LG=[];
+for(const[c,z,b,q]of ZN)for(let d=0;d<28;d++){const w=d%7,wf=[.85,.82,.88,.95,1.2,1.3,1.22][w];for(let h=0;h<12;h++){const cu=.4+.6*Math.exp(-(((h-1.5)/1.2)**2))+1.1*Math.exp(-(((h-9)/1.5)**2)),re=Math.round(b*wf*cu*(.9+R()*.2)),night=h>=8&&h<=10,pl=b*wf*cu/2.2*(night&&w>=4?.88:1.12)*q,tr=pl*(.89+R()*.08),ld=re/tr,ov=Math.max(0,ld-2.3),cf=Math.round(re*(.975-Math.min(.08,ov*.05)-R()*.01)),fa=Math.round(cf*(.012+Math.min(.06,ov*.03)+R()*.02)),en=cf-fa,dt=28+Math.max(0,ld-1.9)*9+R()*3;LG.push({c,z,d,w,h,re,cf,fa,en,pl,tr,rq:cf/2.2,dm:en*dt,pg:en*9+tr*6})}}
+$('#ciu').innerHTML=['Todas',...new Set(ZN.map(x=>x[0]))].map(x=>`<option>${x}</option>`).join('');$('#sl').innerHTML=$('#sp').innerHTML=SEM;
+const al=a=>{const o={};for(const k of['re','cf','fa','en','pl','tr','rq','dm','pg'])o[k]=sum(a.map(x=>x[k]));o.rj=1-o.cf/o.re;o.fr=o.fa/o.cf;o.ut=o.en/o.tr;o.dt=o.dm/o.en;o.co=o.tr/o.pl;o.po=o.pg/o.en*1000;return o};
+function lg(){const cv=$('#ciu').value,se=+$('#sl').value,D=LG.filter(x=>(cv=='Todas'||x.c==cv)&&(se<0||(x.d/7|0)==se)),T=al(D),days=[...new Set(D.map(x=>x.d))],n=days.length,dd=days.map(d=>al(D.filter(x=>x.d==d))),hh=HL.map((_,h)=>al(D.filter(x=>x.h==h))),dl=days.map(d=>DW[d%7]+' '+(d+1)),zs=[...new Set(D.map(x=>x.z))].map(z=>[z,al(D.filter(x=>x.z==z))]);
+const K=(l,v,o,s,fv)=>{const[t,c]=obj(v,o,s,fv);return kpi(l,fv(v),t,c)};
+$('#k3').innerHTML=kpi('Órdenes confirmadas',f(T.cf),pc(T.rj)+' de rechazo')+K('Tiempo de entrega',T.dt,35,-1,v=>f(v,Number.isInteger(v)?0:1)+' min')+K('Fail rate',T.fr,.03,-1,v=>pc(v))+kpi('UTR',f(T.ut,2),'órdenes por hora trabajada')+K('Completitud de turnos',T.co,.95,1,v=>pc(v))+kpi('Pago por orden (Gs)',f(Math.round(T.po/10)*10),'a repartidores');
+const wh=[];for(let w=0;w<7;w++)for(let h=0;h<12;h++){const x=al(D.filter(r=>r.w==w&&r.h==h)),cnt=new Set(D.filter(r=>r.w==w).map(r=>r.d)).size;wh.push({w,h,x,g:(x.rq-x.tr)/cnt})}const bad=[...wh].sort((a,b)=>b.x.dt-a.x.dt)[0],zo=[...zs].sort((a,b)=>b[1].dt-a[1].dt)[0],nx=wh.filter(x=>x.w>=4&&x.h>=8&&x.h<=10),gap=sum(nx.map(x=>Math.max(0,x.g)));
+$('#i3').innerHTML=`<b>Qué muestran los datos</b><ul><li>El peor momento es <b>${DW[bad.w]} ${HL[bad.h]}</b>, con ${f(bad.x.dt,1)} minutos de entrega.</li><li>${zs.length>1?`La zona más lenta es <b>${zo[0]}</b>: ${f(zo[1].dt,1)} min y ${pc(zo[1].co)} de completitud.`:`En <b>${zo[0]}</b> la entrega promedia ${f(zo[1].dt,1)} min.`}</li><li><b>Recomendación:</b> reforzar la cena de viernes a domingo (19:00 a 22:00), donde faltan ${f(gap,0)} horas de repartidor por fin de semana, con turnos planificados de antemano.</li></ul>`;
+lines('#c1','Órdenes por día','Recibidas y confirmadas',dl,[{n:'Recibidas',c:'var(--s2)',d:dd.map(x=>x.re),dash:1},{n:'Confirmadas',c:'var(--s1)',d:dd.map(x=>x.cf)}],v=>f(v));
+lines('#c2','Tiempo de entrega por día','Minutos promedio',dl,[{n:'Tiempo de entrega',c:'var(--s1)',d:dd.map(x=>x.dt)},{n:'Objetivo 35 min',c:'var(--mut)',d:dd.map(()=>35),dash:1}],v=>f(v,1)+' min',{lo:20,hi:50});
+lines('#c3','Horas de repartidor por franja','Promedio por día',HL,[{n:'Trabajadas',c:'var(--s1)',d:hh.map(x=>x.tr/n)},{n:'Requeridas',c:'var(--s2)',d:hh.map(x=>x.rq/n)}],v=>f(v,1)+' h');
+let g='';const cw=iw/12,rh=ih/7;wh.forEach(({w,h,x})=>{const a=Math.min(1,Math.abs(x.dt-35)/10),p=`x="${ml+cw*h+1}" y="${mt+rh*w+1}" width="${cw-2}" height="${rh-2}" rx="2"`;g+=`<rect ${p} fill="var(--neu)"/><rect ${p} fill="rgba(var(--${x.dt<=35?'heat':'bad'}),${a})" data-t="${DW[w]} ${HL[h]}\nEntrega: ${f(x.dt,1)} min\nUTR: ${f(x.ut,2)}"/>`});DW.forEach((l,w)=>g+=`<text x="${ml-6}" y="${mt+rh*w+rh/2+4}" text-anchor="end">${l}</text>`);HL.forEach((l,i)=>{if(i%2==0)g+=`<text x="${ml+cw*(i+.5)}" y="${H-8}" text-anchor="middle">${l}</text>`});
+box('#c4','Tiempo de entrega por día y hora','Azul: hasta 35 min. Rojo: más de 35 min.',[],g);
+$('#c5').innerHTML='<h3>Detalle por zona</h3><p class="n">Órdenes, calidad del servicio, turnos y pagos</p>'+tabla(['Zona','Recibidas','Confirmadas','Rechazadas','Fail rate','UTR','Entrega (min)','Completitud','Pagos (millones Gs)','Pago por orden (Gs)'],[...zs.sort((a,b)=>b[1].dt-a[1].dt),['Total',T]].map(([z,x])=>[z,f(x.re),f(x.cf),f(x.re-x.cf),pc(x.fr),f(x.ut,2),(x.dt<=35?'✓ ':'✕ ')+f(x.dt,1),pc(x.co),f(x.pg/1000,1),f(Math.round(x.po/10)*10)]))}
+/* ---------- partners: restaurante × día ---------- */
+const PR=[['Comida rápida A','Rápida',70,13,.07,.02,.97],['Comida rápida B','Rápida',85,22,.24,.075,.9],['Comida rápida C','Rápida',52,17,.12,.03,.96],['Comida rápida D','Rápida',44,9,.04,.015,.98],['Pizzería A','Pizza',64,16,.1,.025,.96],['Pizzería B','Pizza',48,19,.17,.05,.92],['Pizzería C','Pizza',58,13,.06,.02,.97],['Asiático A','Asiática',38,21,.2,.06,.88],['Asiático B','Asiática',34,14,.08,.02,.96],['Saludable A','Saludable',30,10,.05,.015,.98],['Saludable B','Saludable',22,11,.06,.03,.93],['Café A','Café',26,8,.04,.02,.95]],RZ=['Sin stock','Alta demanda','Local cerrado'],PD=[];
+for(const[p,c,b,kt,lt,rj,on]of PR)for(let d=0;d<28;d++){const w=d%7,pk=w>=4?1:0,re=Math.round(b*[.85,.85,.9,.95,1.2,1.3,1.2][w]*(.9+R()*.2)),t=re*rj*(1+pk*.35)*(.8+R()*.4),r1=Math.floor(t*.4+R()),r2=Math.floor(t*(.25+pk*.2)+R()),r3=Math.floor(t*.22+R()),cf=re-r1-r2-r3,ff=Math.floor(cf*(rj*.3+R()*.004)+R()),k=kt*(1+pk*.09)*(.95+R()*.1),la=Math.round(cf*Math.min(.6,lt*(1+pk*.35)*(.85+R()*.3)));PD.push({p,c,d,w,re,cf,ff,r1,r2,r3,km:cf*k,la,ho:12*Math.min(1,on*(.97+R()*.05)),hp:12,wm:cf*Math.max(1.5,(k-9)*.55)})}
+$('#coc').innerHTML=['Todos',...new Set(PR.map(x=>x[1]))].map(x=>`<option>${x}</option>`).join('');
+const ap=a=>{const o={};for(const k of['re','cf','ff','r1','r2','r3','km','la','ho','hp','wm'])o[k]=sum(a.map(x=>x[k]));o.rj=o.r1+o.r2+o.r3;o.pe=o.rj+o.ff;o.kt=o.km/o.cf;o.vl=o.la/o.cf;o.vf=o.ff/o.cf;o.on=o.ho/o.hp;o.wt=o.wm/o.cf;return o};
+function pt(){const cv=$('#coc').value,se=+$('#sp').value,D=PD.filter(x=>(cv=='Todos'||x.c==cv)&&(se<0||(x.d/7|0)==se)),T=ap(D),days=[...new Set(D.map(x=>x.d))],dd=days.map(d=>ap(D.filter(x=>x.d==d))),dl=days.map(d=>DW[d%7]+' '+(d+1)),ps=[...new Set(D.map(x=>x.p))].map(p=>[p,ap(D.filter(x=>x.p==p))]).sort((a,b)=>b[1].pe-a[1].pe),rz=[T.r1,T.r2,T.r3];
+const K=(l,v,o,s,fv)=>{const[t,c]=obj(v,o,s,fv);return kpi(l,fv(v),t,c)},mi=v=>f(v,Number.isInteger(v)?0:1)+' min';
+$('#k4').innerHTML=kpi('Órdenes confirmadas',f(T.cf),f(T.rj)+' rechazadas ('+pc(T.rj/T.re)+')')+K('Tiempo de cocina',T.kt,15,-1,mi)+K('Vendor late',T.vl,.1,-1,v=>pc(v))+K('Vendor fail rate',T.vf,.01,-1,v=>pc(v))+K('Disponibilidad online',T.on,.95,1,v=>pc(v))+kpi('Espera del repartidor',f(T.wt,1)+' min','en el local');
+const m=Math.min(3,Math.max(1,ps.length>3?3:1)),t3=ps.slice(0,m),sh=sum(t3.map(x=>x[1].pe))/(T.pe||1),mr=rz.indexOf(Math.max(...rz)),w=ps[0],fix=['actualizar el menú en la app cuando falte un producto','ajustar los tiempos de cocina y pausar el local en hora pico','revisar los horarios cargados en la app'][mr],wr=[w[1].r1,w[1].r2,w[1].r3];
+$('#i4').innerHTML=`<b>Qué muestran los datos</b><ul><li>${m>1?`<b>${t3.map(x=>x[0]).join(', ').replace(/, ([^,]*)$/,' y $1')}</b> generan`:`<b>${w[0]}</b> genera`} el ${pc(sh,0)} de las órdenes perdidas.</li><li>El principal motivo de rechazo es <b>${RZ[mr].toLowerCase()}</b> (${pc(rz[mr]/(T.rj||1),0)}).</li><li><b>Recomendación:</b> empezar por <b>${w[0]}</b> (${pc(w[1].vl)} de vendor late, ${f(w[1].kt,1)} min de cocina) y ${fix}.</li></ul>`;
+lines('#d1','Tiempo de cocina por día','Minutos promedio por orden',dl,[{n:'Tiempo de cocina',c:'var(--s1)',d:dd.map(x=>x.kt)},{n:'Objetivo 15 min',c:'var(--mut)',d:dd.map(()=>15),dash:1}],v=>f(v,1)+' min',{lo:0,hi:nice(Math.max(16,...dd.map(x=>x.kt)))});
+lines('#d2','Vendor late por día','% de órdenes confirmadas',dl,[{n:'Vendor late',c:'var(--s1)',d:dd.map(x=>x.vl*100)},{n:'Objetivo 10%',c:'var(--mut)',d:dd.map(()=>10),dash:1}],v=>f(v,1)+'%',{hi:nice(Math.max(16,...dd.map(x=>x.vl*100))),fy:v=>f(v,1)+'%'});
+hbars('#d3','Órdenes perdidas por partner','Rechazadas más fallidas por el local'+(ps.length>6?', los 6 con más':''),ps.slice(0,6).map(x=>x[0]),ps.slice(0,6).map(x=>x[1].pe),v=>f(v));
+const ro=[0,1,2].sort((a,b)=>rz[b]-rz[a]);hbars('#d4','Motivos de rechazo','Órdenes rechazadas',ro.map(i=>RZ[i]),ro.map(i=>rz[i]),v=>f(v)+' ('+pc(v/(T.rj||1),0)+')');
+const pr=x=>{const n=(x.kt>15)+(x.vl>.1)+(x.vf>.01)+(x.on<.95);return n>=3?'✕ Crítico':n?'! En seguimiento':'✓ En objetivo'};
+$('#d5').innerHTML='<h3>Ranking de partners</h3><p class="n">De más a menos órdenes perdidas. Crítico: incumple 3 o 4 de los objetivos (cocina, vendor late, fail rate, disponibilidad).</p>'+tabla(['Partner','Recibidas','Confirmadas','Rechazadas','Perdidas','Cocina (min)','Vendor late','Vendor fail rate','Online','Espera (min)','Estado'],[...ps,['Total',T]].map(([p,x])=>[p,f(x.re),f(x.cf),f(x.rj),f(x.pe),f(x.kt,1),pc(x.vl),pc(x.vf),pc(x.on),f(x.wt,1),p=='Total'?'':pr(x)]))}
+$('#ciu').onchange=$('#sl').onchange=lg;$('#coc').onchange=$('#sp').onchange=pt;lg();pt();
 const de=document.documentElement;if(matchMedia('(prefers-color-scheme:dark)').matches)de.dataset.theme='dark';$('#th').onclick=()=>de.dataset.theme=de.dataset.theme=='dark'?'light':'dark';
 const tip=$('#tip');document.addEventListener('pointermove',e=>{const t=e.target.dataset?.t;if(!t){tip.style.display='none';return}tip.textContent=t;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-tip.offsetWidth-8)+'px';tip.style.top=Math.min(e.clientY+14,innerHeight-tip.offsetHeight-8)+'px'});
 </script></body></html>
